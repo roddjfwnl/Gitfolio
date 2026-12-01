@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import TopBar from './components/TopBar.jsx';
 import Modal from './components/Modal.jsx';
+import Footer from './components/Footer.jsx';
 import Login from './pages/Login.jsx';
 import Home from './pages/Home.jsx';
 import Analyze from './pages/Analyze.jsx';
@@ -19,6 +20,7 @@ export default function App() {
   const [history, setHistory] = useState([]);
   const [latestReport, setLatestReport] = useState(null);
   const [modal, setModal] = useState(null);
+  const [tickets, setTickets] = useState({ pdf: 0, ai: 0, sub: null });
 
   useEffect(() => {
     const root = document.documentElement;
@@ -48,12 +50,14 @@ export default function App() {
         const uid = userInfo.id;
         const savedHistory = JSON.parse(localStorage.getItem(`gitfolio_history_${uid}`) || '[]');
         const profileOverrides = JSON.parse(localStorage.getItem(`gitfolio_profile_${uid}`) || '{}');
+        const savedTickets = JSON.parse(localStorage.getItem(`gitfolio_tickets_${uid}`) || '{}');
 
         setGithubToken(tokenToUse);
         localStorage.setItem('github_token', tokenToUse);
         setUser({ ...userInfo, ...profileOverrides });
         setHistory(savedHistory);
         setLatestReport(savedHistory[0] || null);
+        setTickets({ pdf: 0, ai: 0, sub: null, ...savedTickets });
         setActiveTab('home');
       })
       .catch(() => {
@@ -68,10 +72,39 @@ export default function App() {
     localStorage.setItem(`gitfolio_history_${user.id}`, JSON.stringify(history));
   }, [history, user?.id]);
 
+  // 티켓 변경 시 localStorage에 자동 저장
+  useEffect(() => {
+    if (!user) return;
+    localStorage.setItem(`gitfolio_tickets_${user.id}`, JSON.stringify(tickets));
+  }, [tickets, user?.id]);
+
   const handleUpdateUser = (updatedUser) => {
     setUser(updatedUser);
     const overrides = { name: updatedUser.name, bio: updatedUser.bio };
     localStorage.setItem(`gitfolio_profile_${updatedUser.id}`, JSON.stringify(overrides));
+  };
+
+  const handleGrantTicket = (grant) => {
+    if (!grant) return;
+    setTickets((prev) => {
+      if (grant.type === 'pdf') return { ...prev, pdf: prev.pdf + grant.count };
+      if (grant.type === 'ai') return { ...prev, ai: prev.ai + grant.count };
+      if (grant.type === 'sub') {
+        const expiresAt = new Date(Date.now() + grant.days * 24 * 60 * 60 * 1000).toISOString();
+        return { ...prev, sub: { label: grant.label, expiresAt } };
+      }
+      return prev;
+    });
+  };
+
+  const handleUseTicket = (format) => {
+    setTickets((prev) => {
+      const subActive = prev.sub && new Date(prev.sub.expiresAt) > new Date();
+      if (subActive) return prev;
+      if (format === 'PDF 보고서') return { ...prev, pdf: Math.max(0, prev.pdf - 1) };
+      if (format === 'AI 맞춤') return { ...prev, ai: Math.max(0, prev.ai - 1) };
+      return prev;
+    });
   };
 
   const handleLogout = () => {
@@ -79,6 +112,7 @@ export default function App() {
     setGithubToken(null);
     setHistory([]);
     setLatestReport(null);
+    setTickets({ pdf: 0, ai: 0, sub: null });
     localStorage.removeItem('github_token');
     setActiveTab('home');
   };
@@ -108,11 +142,13 @@ export default function App() {
     if (user) {
       localStorage.removeItem(`gitfolio_history_${user.id}`);
       localStorage.removeItem(`gitfolio_profile_${user.id}`);
+      localStorage.removeItem(`gitfolio_tickets_${user.id}`);
     }
     setUser(null);
     setGithubToken(null);
     setHistory([]);
     setLatestReport(null);
+    setTickets({ pdf: 0, ai: 0, sub: null });
     localStorage.removeItem('github_token');
     setActiveTab('home');
     setTimeout(() => {
@@ -133,18 +169,19 @@ export default function App() {
 
   if (!user) {
     return (
-      <>
+      <div className="min-h-screen flex flex-col bg-[#F5F5F7] dark:bg-[#0D0D0F]">
         <Login
           darkMode={darkMode}
           onToggleDarkMode={() => setDarkMode((prev) => !prev)}
         />
+        <Footer />
         <Modal modal={modal} onClose={() => setModal(null)} />
-      </>
+      </div>
     );
   }
 
   return (
-    <div className="min-h-screen w-full bg-[#F5F5F7] dark:bg-[#0D0D0F] text-neutral-900 dark:text-white">
+    <div className="min-h-screen flex flex-col w-full bg-[#F5F5F7] dark:bg-[#0D0D0F] text-neutral-900 dark:text-white">
       <TopBar
         activeTab={activeTab}
         onSelectTab={setActiveTab}
@@ -152,6 +189,7 @@ export default function App() {
         onToggleDarkMode={() => setDarkMode((prev) => !prev)}
         user={user}
         onLogout={handleLogout}
+        tickets={tickets}
       />
 
       <main className="w-full">
@@ -162,6 +200,8 @@ export default function App() {
             onAnalyzeComplete={handleAnalyzeComplete}
             onShowModal={setModal}
             githubToken={githubToken}
+            tickets={tickets}
+            onUseTicket={handleUseTicket}
           />
         )}
 
@@ -194,10 +234,11 @@ export default function App() {
         )}
 
         {activeTab === 'market' && (
-          <Market onShowModal={setModal} />
+          <Market onShowModal={setModal} onGrantTicket={handleGrantTicket} />
         )}
       </main>
 
+      <Footer />
       <Modal modal={modal} onClose={() => setModal(null)} />
     </div>
   );

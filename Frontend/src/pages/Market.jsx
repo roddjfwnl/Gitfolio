@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import TossPaymentModal from '../components/TossPaymentModal.jsx';
 
 const CREDIT_PLANS = [
   {
@@ -6,9 +7,9 @@ const CREDIT_PLANS = [
     desc: '전문적으로 디자인된 PDF 보고서 생성',
     unitPrice: 100,
     packs: [
-      { count: 1, price: 100, label: '1회', badge: null },
-      { count: 5, price: 450, label: '5회', badge: '10% 할인' },
-      { count: 10, price: 850, label: '10회', badge: '15% 할인', best: true },
+      { count: 1, price: 100, label: '1회', badge: null, grant: { type: 'pdf', count: 1 } },
+      { count: 5, price: 450, label: '5회', badge: '10% 할인', grant: { type: 'pdf', count: 5 } },
+      { count: 10, price: 850, label: '10회', badge: '15% 할인', best: true, grant: { type: 'pdf', count: 10 } },
     ],
   },
   {
@@ -16,9 +17,9 @@ const CREDIT_PLANS = [
     desc: '직무·기업 맞춤형 AI 커스터마이징 보고서 생성',
     unitPrice: 150,
     packs: [
-      { count: 1, price: 150, label: '1회', badge: null },
-      { count: 5, price: 650, label: '5회', badge: '13% 할인' },
-      { count: 10, price: 1200, label: '10회', badge: '20% 할인', best: true },
+      { count: 1, price: 150, label: '1회', badge: null, grant: { type: 'ai', count: 1 } },
+      { count: 5, price: 650, label: '5회', badge: '13% 할인', grant: { type: 'ai', count: 5 } },
+      { count: 10, price: 1200, label: '10회', badge: '20% 할인', best: true, grant: { type: 'ai', count: 10 } },
     ],
   },
 ];
@@ -27,27 +28,30 @@ const PERIOD_PLANS = [
   {
     id: 'week',
     name: '7일권',
-    price: 490,
+    price: 1490,
     period: '7일',
-    perks: ['PDF 보고서 무제한', 'AI 맞춤 보고서 3회', '분석 우선 처리'],
+    perks: ['PDF 보고서 무제한', 'AI 맞춤 보고서 무제한', '분석 우선 처리'],
     badge: null,
+    grant: { type: 'sub', days: 7, label: '7일권' },
   },
   {
     id: 'month',
     name: '30일권',
-    price: 1490,
+    price: 3900,
     period: '30일',
     perks: ['PDF 보고서 무제한', 'AI 맞춤 보고서 무제한', '분석 우선 처리'],
     badge: '인기',
     best: true,
+    grant: { type: 'sub', days: 30, label: '30일권' },
   },
   {
     id: 'quarter',
     name: '90일권',
-    price: 3490,
+    price: 8900,
     period: '90일',
     perks: ['PDF 보고서 무제한', 'AI 맞춤 보고서 무제한', '분석 우선 처리', '신규 기능 우선 체험'],
     badge: '최저가',
+    grant: { type: 'sub', days: 90, label: '90일권' },
   },
 ];
 
@@ -60,13 +64,19 @@ function PriceTag({ price }) {
   );
 }
 
-export default function Market({ onShowModal }) {
+export default function Market({ onShowModal, onGrantTicket }) {
   const [tab, setTab] = useState('credit');
+  const [paymentItem, setPaymentItem] = useState(null);
 
-  const handlePurchase = () => {
+  const handlePurchase = (name, price, grant) => {
+    setPaymentItem({ name, price, grant });
+  };
+
+  const handlePaymentSuccess = () => {
+    if (paymentItem?.grant) onGrantTicket(paymentItem.grant);
     onShowModal({
-      title: '준비 중',
-      message: '결제 기능은 현재 준비 중입니다. 곧 서비스될 예정입니다.',
+      title: '구매 완료',
+      message: `${paymentItem?.name} 이용권이 계정에 적용되었습니다.`,
     });
   };
 
@@ -149,7 +159,7 @@ export default function Market({ onShowModal }) {
                       </div>
                       <button
                         type="button"
-                        onClick={handlePurchase}
+                        onClick={() => handlePurchase(`${plan.feature} ${pack.label}`, pack.price, pack.grant)}
                         className="mt-4 w-full h-9 rounded-xl text-[12px] font-semibold bg-neutral-900 dark:bg-white text-white dark:text-neutral-900 hover:opacity-85 transition-opacity"
                       >
                         구매하기
@@ -209,7 +219,7 @@ export default function Market({ onShowModal }) {
 
                 <button
                   type="button"
-                  onClick={handlePurchase}
+                  onClick={() => handlePurchase(plan.name, plan.price, plan.grant)}
                   className={`w-full h-10 rounded-xl text-[13px] font-semibold transition-opacity hover:opacity-85 ${
                     plan.best
                       ? 'bg-neutral-900 dark:bg-white text-white dark:text-neutral-900'
@@ -221,6 +231,15 @@ export default function Market({ onShowModal }) {
               </div>
             ))}
           </div>
+        )}
+
+        {/* 토스페이먼츠 결제 모달 */}
+        {paymentItem && (
+          <TossPaymentModal
+            item={paymentItem}
+            onClose={() => setPaymentItem(null)}
+            onSuccess={handlePaymentSuccess}
+          />
         )}
 
         {/* 안내 */}

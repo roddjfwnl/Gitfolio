@@ -1,6 +1,23 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { fetchRepositories, analyzeRepository } from '../utils/api.js';
 
+function isSubActive(sub) {
+  return !!(sub && new Date(sub.expiresAt) > new Date());
+}
+
+function daysRemaining(expiresAt) {
+  return Math.max(0, Math.ceil((new Date(expiresAt) - new Date()) / 86400000));
+}
+
+function TicketIcon() {
+  return (
+    <svg className="w-3 h-3 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M2 9V7a1 1 0 011-1h18a1 1 0 011 1v2a2 2 0 010 4v2a1 1 0 01-1 1H3a1 1 0 01-1-1v-2a2 2 0 010-4z" />
+      <line x1="9" y1="6" x2="9" y2="18" strokeDasharray="2 2" />
+    </svg>
+  );
+}
+
 function SortMenu({ sortOrder, onChange }) {
   const [visible, setVisible] = useState(false);
 
@@ -78,7 +95,7 @@ const FORMAT_OPTIONS = [
   },
 ];
 
-export default function Analyze({ onAnalyzeComplete, onShowModal, githubToken }) {
+export default function Analyze({ onAnalyzeComplete, onShowModal, githubToken, tickets = { pdf: 0, ai: 0, sub: null }, onUseTicket }) {
   const [repositories, setRepositories] = useState([]);
   const [reposLoading, setReposLoading] = useState(true);
   const [selectedRepoId, setSelectedRepoId] = useState(null);
@@ -150,7 +167,6 @@ export default function Analyze({ onAnalyzeComplete, onShowModal, githubToken })
     fetchRepositories(githubToken)
       .then((repos) => {
         setRepositories(repos);
-        if (repos.length > 0) setSelectedRepoId(repos[0].id);
       })
       .catch(() => {
         onShowModal({
@@ -170,21 +186,32 @@ export default function Analyze({ onAnalyzeComplete, onShowModal, githubToken })
     }
     const selectedOpt = FORMAT_OPTIONS.find((o) => o.id === selectedFormat);
     if (selectedOpt?.paid) {
-      onShowModal({ title: '유료 기능', message: '해당 기능은 현재 준비 중입니다. 곧 서비스될 예정입니다.' });
-      return;
+      const subActive = isSubActive(tickets.sub);
+      const hasCredit = selectedFormat === 'PDF 보고서' ? tickets.pdf > 0 : tickets.ai > 0;
+      if (!subActive && !hasCredit) {
+        onShowModal({ title: '이용권이 필요합니다', message: '마켓에서 이용권을 구매하시면 이 기능을 사용할 수 있습니다.' });
+        return;
+      }
     }
+    // 유료 포맷은 백엔드 호환 포맷으로 매핑
+    const backendFormat =
+      selectedFormat === 'PDF 보고서' ? '표'
+      : selectedFormat === 'AI 맞춤' ? '요약 텍스트'
+      : selectedFormat;
+
     setIsAnalyzing(true);
     analyzeRepository(githubToken, {
       owner: selectedRepo.owner,
       repo: selectedRepo.name,
-      format: selectedFormat,
+      format: backendFormat,
       customFocus: customFocus.trim(),
       companyTrait: companyTrait.trim(),
       targetDirection: targetDirection.trim(),
     })
       .then((report) => {
         setIsAnalyzing(false);
-        onAnalyzeComplete(report);
+        if (selectedOpt?.paid) onUseTicket?.(selectedFormat);
+        onAnalyzeComplete({ ...report, format: selectedFormat });
       })
       .catch(() => {
         setIsAnalyzing(false);
@@ -204,6 +231,30 @@ export default function Analyze({ onAnalyzeComplete, onShowModal, githubToken })
           <p className="mt-2 text-sm text-neutral-500 dark:text-neutral-400">
             포트폴리오로 정리할 GitHub 레포지토리와 출력 형식을 선택하세요.
           </p>
+
+          {/* 이용권 현황 배지 */}
+          {(isSubActive(tickets.sub) || tickets.pdf > 0 || tickets.ai > 0) && (
+            <div className="flex flex-wrap gap-2 mt-4">
+              {isSubActive(tickets.sub) && (
+                <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[11px] font-semibold bg-blue-50 dark:bg-blue-950/40 text-blue-600 dark:text-blue-400 ring-1 ring-blue-100 dark:ring-blue-900/50">
+                  <TicketIcon />
+                  {tickets.sub.label} · {daysRemaining(tickets.sub.expiresAt)}일 남음
+                </span>
+              )}
+              {tickets.pdf > 0 && (
+                <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[11px] font-semibold bg-neutral-100 dark:bg-neutral-800 text-neutral-700 dark:text-neutral-300 ring-1 ring-neutral-200 dark:ring-neutral-700">
+                  <TicketIcon />
+                  PDF 보고서 {tickets.pdf}회 남음
+                </span>
+              )}
+              {tickets.ai > 0 && (
+                <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[11px] font-semibold bg-neutral-100 dark:bg-neutral-800 text-neutral-700 dark:text-neutral-300 ring-1 ring-neutral-200 dark:ring-neutral-700">
+                  <TicketIcon />
+                  AI 맞춤 {tickets.ai}회 남음
+                </span>
+              )}
+            </div>
+          )}
         </div>
 
         <div className="grid grid-cols-1 lg:grid-cols-[1fr_280px] gap-5 items-start">
@@ -282,7 +333,7 @@ export default function Analyze({ onAnalyzeComplete, onShowModal, githubToken })
                       <button
                         key={repo.id}
                         type="button"
-                        onClick={() => setSelectedRepoId(repo.id)}
+                        onClick={() => setSelectedRepoId(repo.id === selectedRepoId ? null : repo.id)}
                         className={`text-left p-4 rounded-xl transition-all ${
                           active
                             ? 'border-2 border-neutral-900 dark:border-white bg-neutral-50 dark:bg-neutral-800/60'
@@ -331,7 +382,48 @@ export default function Analyze({ onAnalyzeComplete, onShowModal, githubToken })
               <div className="p-4 space-y-2">
                 {FORMAT_OPTIONS.map((opt) => {
                   const active = selectedFormat === opt.id;
+
                   if (opt.paid) {
+                    const subActive = isSubActive(tickets.sub);
+                    const creditCount = opt.id === 'PDF 보고서' ? tickets.pdf : tickets.ai;
+                    const hasAccess = subActive || creditCount > 0;
+
+                    if (hasAccess) {
+                      const badgeText = subActive ? '기간권' : `${creditCount}회 남음`;
+                      return (
+                        <button
+                          key={opt.id}
+                          type="button"
+                          onClick={() => setSelectedFormat(opt.id)}
+                          className={`w-full text-left px-4 py-3.5 rounded-xl border transition-all ${
+                            active
+                              ? 'border-neutral-900 dark:border-white bg-neutral-900 dark:bg-white'
+                              : 'border-black/[0.07] dark:border-white/[0.07] hover:border-neutral-300 dark:hover:border-neutral-600'
+                          }`}
+                        >
+                          <div className="flex items-center justify-between gap-2 mb-1">
+                            <p className={`text-[13px] font-semibold leading-tight ${active ? 'text-white dark:text-neutral-900' : 'text-neutral-900 dark:text-white'}`}>
+                              {opt.title}
+                            </p>
+                            <span className={`shrink-0 inline-flex items-center gap-1 text-[10px] font-bold px-1.5 py-0.5 rounded-md ${
+                              active
+                                ? 'bg-white/20 text-white dark:bg-black/20 dark:text-neutral-900'
+                                : subActive
+                                  ? 'bg-blue-50 dark:bg-blue-950/40 text-blue-600 dark:text-blue-400'
+                                  : 'bg-emerald-50 dark:bg-emerald-950/40 text-emerald-600 dark:text-emerald-400'
+                            }`}>
+                              <TicketIcon />
+                              {badgeText}
+                            </span>
+                          </div>
+                          <p className={`text-[11px] leading-relaxed ${active ? 'text-white/60 dark:text-neutral-500' : 'text-neutral-500 dark:text-neutral-400'}`}>
+                            {opt.desc}
+                          </p>
+                        </button>
+                      );
+                    }
+
+                    // 이용권 없음 - 기존 amber 스타일
                     return (
                       <button
                         key={opt.id}
@@ -352,7 +444,7 @@ export default function Analyze({ onAnalyzeComplete, onShowModal, githubToken })
                               ? 'bg-white/20 text-white'
                               : 'bg-amber-100 dark:bg-amber-900/50 text-amber-600 dark:text-amber-400'
                           }`}>
-                            유료
+                            이용권 필요
                           </span>
                         </div>
                         <p className={`text-[11px] leading-relaxed ${active ? 'text-white/70' : 'text-neutral-500 dark:text-neutral-400'}`}>
@@ -361,6 +453,7 @@ export default function Analyze({ onAnalyzeComplete, onShowModal, githubToken })
                       </button>
                     );
                   }
+
                   return (
                     <button
                       key={opt.id}

@@ -8,6 +8,11 @@ const NAV_ITEMS = [
   { id: 'mypage', label: '마이페이지' },
 ];
 
+function subDaysLeft(sub) {
+  if (!sub) return 0;
+  return Math.max(0, Math.ceil((new Date(sub.expiresAt) - new Date()) / 86400000));
+}
+
 export default function TopBar({
   activeTab,
   onSelectTab,
@@ -15,7 +20,10 @@ export default function TopBar({
   onToggleDarkMode,
   user,
   onLogout,
+  tickets = { pdf: 0, ai: 0, sub: null },
 }) {
+  const daysLeft = subDaysLeft(tickets.sub);
+  const subActive = daysLeft > 0;
   return (
     <header className="sticky top-0 z-40 w-full bg-white/85 dark:bg-[#111111]/85 backdrop-blur-md border-b border-neutral-200/80 dark:border-neutral-800">
       <div className="w-full px-6 sm:px-10 h-14 flex items-center justify-between">
@@ -51,6 +59,27 @@ export default function TopBar({
 
         {/* 우측 끝 마켓 + 다크모드 버튼 + 사용자 프로필 */}
         <div className="flex items-center gap-3 sm:gap-4">
+          {/* 이용권 현황 */}
+          {(subActive || tickets.pdf > 0 || tickets.ai > 0) && (
+            <div className="flex items-center gap-1 text-[11px] font-semibold">
+              {subActive && (
+                <span className="px-2 py-0.5 rounded-full bg-blue-50 dark:bg-blue-950/40 text-blue-600 dark:text-blue-400 ring-1 ring-blue-100 dark:ring-blue-900/50 whitespace-nowrap">
+                  {daysLeft}일
+                </span>
+              )}
+              {tickets.pdf > 0 && (
+                <span className="px-2 py-0.5 rounded-full bg-neutral-100 dark:bg-neutral-800 text-neutral-600 dark:text-neutral-300 whitespace-nowrap">
+                  PDF {tickets.pdf}
+                </span>
+              )}
+              {tickets.ai > 0 && (
+                <span className="px-2 py-0.5 rounded-full bg-neutral-100 dark:bg-neutral-800 text-neutral-600 dark:text-neutral-300 whitespace-nowrap">
+                  AI {tickets.ai}
+                </span>
+              )}
+            </div>
+          )}
+
           <button
             type="button"
             onClick={() => onSelectTab('market')}
