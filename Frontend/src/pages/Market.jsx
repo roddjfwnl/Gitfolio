@@ -1,0 +1,240 @@
+import React, { useState } from 'react';
+
+const CREDIT_PLANS = [
+  {
+    feature: 'PDF 형식 보고서',
+    desc: '전문적으로 디자인된 PDF 보고서 생성',
+    unitPrice: 100,
+    packs: [
+      { count: 1, price: 100, label: '1회', badge: null },
+      { count: 5, price: 450, label: '5회', badge: '10% 할인' },
+      { count: 10, price: 850, label: '10회', badge: '15% 할인', best: true },
+    ],
+  },
+  {
+    feature: 'AI 맞춤 보고서',
+    desc: '직무·기업 맞춤형 AI 커스터마이징 보고서 생성',
+    unitPrice: 150,
+    packs: [
+      { count: 1, price: 150, label: '1회', badge: null },
+      { count: 5, price: 650, label: '5회', badge: '13% 할인' },
+      { count: 10, price: 1200, label: '10회', badge: '20% 할인', best: true },
+    ],
+  },
+];
+
+const PERIOD_PLANS = [
+  {
+    id: 'week',
+    name: '7일권',
+    price: 490,
+    period: '7일',
+    perks: ['PDF 보고서 무제한', 'AI 맞춤 보고서 3회', '분석 우선 처리'],
+    badge: null,
+  },
+  {
+    id: 'month',
+    name: '30일권',
+    price: 1490,
+    period: '30일',
+    perks: ['PDF 보고서 무제한', 'AI 맞춤 보고서 무제한', '분석 우선 처리'],
+    badge: '인기',
+    best: true,
+  },
+  {
+    id: 'quarter',
+    name: '90일권',
+    price: 3490,
+    period: '90일',
+    perks: ['PDF 보고서 무제한', 'AI 맞춤 보고서 무제한', '분석 우선 처리', '신규 기능 우선 체험'],
+    badge: '최저가',
+  },
+];
+
+function PriceTag({ price }) {
+  return (
+    <span className="text-[22px] font-bold tracking-tight text-neutral-900 dark:text-white">
+      {price.toLocaleString()}
+      <span className="text-[13px] font-medium text-neutral-500 dark:text-neutral-400 ml-0.5">원</span>
+    </span>
+  );
+}
+
+export default function Market({ onShowModal }) {
+  const [tab, setTab] = useState('credit');
+
+  const handlePurchase = () => {
+    onShowModal({
+      title: '준비 중',
+      message: '결제 기능은 현재 준비 중입니다. 곧 서비스될 예정입니다.',
+    });
+  };
+
+  return (
+    <div className="min-h-[calc(100vh-3.5rem)] w-full bg-[#F5F5F7] dark:bg-[#0D0D0F] py-14 px-4 sm:px-8 transition-colors">
+      <div className="max-w-3xl mx-auto space-y-10">
+
+        {/* 헤더 */}
+        <div>
+          <p className="text-[11px] font-semibold tracking-[0.1em] uppercase text-neutral-400 mb-2">Market</p>
+          <h1 className="text-[1.75rem] font-semibold tracking-tight text-neutral-900 dark:text-white leading-tight">
+            마켓
+          </h1>
+          <p className="mt-2 text-sm text-neutral-500 dark:text-neutral-400">
+            유료 기능을 이용권 단위로 구매하세요.
+          </p>
+        </div>
+
+        {/* 탭 */}
+        <div className="flex h-10 w-fit rounded-xl bg-neutral-100 dark:bg-neutral-800 p-1 gap-0.5">
+          {[
+            { id: 'credit', label: '횟수차감권' },
+            { id: 'period', label: '기간권' },
+          ].map((t) => (
+            <button
+              key={t.id}
+              type="button"
+              onClick={() => setTab(t.id)}
+              className={`px-5 h-full rounded-lg text-[13px] font-semibold transition-all ${
+                tab === t.id
+                  ? 'bg-white dark:bg-neutral-700 text-neutral-900 dark:text-white shadow-sm'
+                  : 'text-neutral-500 dark:text-neutral-400 hover:text-neutral-700 dark:hover:text-neutral-200'
+              }`}
+            >
+              {t.label}
+            </button>
+          ))}
+        </div>
+
+        {/* 횟수차감권 */}
+        {tab === 'credit' && (
+          <div className="space-y-8">
+            {CREDIT_PLANS.map((plan) => (
+              <div key={plan.feature} className="rounded-2xl bg-white dark:bg-[#1C1C1E] ring-1 ring-black/[0.06] dark:ring-white/[0.06] overflow-hidden">
+                <div className="px-6 py-4 border-b border-black/[0.05] dark:border-white/[0.05]">
+                  <h2 className="text-[14px] font-semibold text-neutral-900 dark:text-white">{plan.feature}</h2>
+                  <p className="mt-0.5 text-[12px] text-neutral-500 dark:text-neutral-400">{plan.desc}</p>
+                </div>
+
+                <div className="p-5 grid grid-cols-1 sm:grid-cols-3 gap-3">
+                  {plan.packs.map((pack) => (
+                    <div
+                      key={pack.count}
+                      className={`relative flex flex-col justify-between p-5 rounded-xl border transition-all ${
+                        pack.best
+                          ? 'border-neutral-900 dark:border-white bg-neutral-50 dark:bg-neutral-800/60'
+                          : 'border-black/[0.07] dark:border-white/[0.07]'
+                      }`}
+                    >
+                      {pack.best && (
+                        <span className="absolute -top-2.5 left-4 text-[10px] font-bold px-2 py-0.5 rounded-full bg-neutral-900 dark:bg-white text-white dark:text-neutral-900">
+                          추천
+                        </span>
+                      )}
+                      <div>
+                        <p className="text-[13px] font-semibold text-neutral-900 dark:text-white mb-1">{pack.label}</p>
+                        {pack.badge && (
+                          <span className="inline-block text-[10px] font-semibold px-1.5 py-0.5 rounded-md bg-emerald-50 dark:bg-emerald-950/40 text-emerald-600 dark:text-emerald-400 mb-2">
+                            {pack.badge}
+                          </span>
+                        )}
+                        <div className="mt-2">
+                          <PriceTag price={pack.price} />
+                        </div>
+                        {pack.count > 1 && (
+                          <p className="mt-0.5 text-[11px] text-neutral-400">
+                            1회당 {Math.round(pack.price / pack.count).toLocaleString()}원
+                          </p>
+                        )}
+                      </div>
+                      <button
+                        type="button"
+                        onClick={handlePurchase}
+                        className="mt-4 w-full h-9 rounded-xl text-[12px] font-semibold bg-neutral-900 dark:bg-white text-white dark:text-neutral-900 hover:opacity-85 transition-opacity"
+                      >
+                        구매하기
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+
+        {/* 기간권 */}
+        {tab === 'period' && (
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            {PERIOD_PLANS.map((plan) => (
+              <div
+                key={plan.id}
+                className={`relative flex flex-col rounded-2xl border p-6 transition-all ${
+                  plan.best
+                    ? 'border-neutral-900 dark:border-white bg-white dark:bg-[#1C1C1E]'
+                    : 'border-black/[0.07] dark:border-white/[0.07] bg-white dark:bg-[#1C1C1E]'
+                }`}
+              >
+                {plan.badge && (
+                  <span className={`absolute -top-3 left-5 text-[10px] font-bold px-2.5 py-1 rounded-full ${
+                    plan.best
+                      ? 'bg-neutral-900 dark:bg-white text-white dark:text-neutral-900'
+                      : 'bg-neutral-200 dark:bg-neutral-700 text-neutral-700 dark:text-neutral-200'
+                  }`}>
+                    {plan.badge}
+                  </span>
+                )}
+
+                <div className="mb-5">
+                  <p className="text-[11px] font-semibold tracking-[0.08em] uppercase text-neutral-400 mb-2">{plan.period}</p>
+                  <h3 className="text-[17px] font-semibold text-neutral-900 dark:text-white">{plan.name}</h3>
+                </div>
+
+                <div className="mb-5">
+                  <PriceTag price={plan.price} />
+                  <p className="mt-0.5 text-[11px] text-neutral-400">
+                    일{Math.round(plan.price / parseInt(plan.period)).toLocaleString()}원
+                  </p>
+                </div>
+
+                <ul className="flex-1 space-y-2 mb-6">
+                  {plan.perks.map((perk) => (
+                    <li key={perk} className="flex items-start gap-2">
+                      <svg className="w-3.5 h-3.5 mt-0.5 shrink-0 text-neutral-500 dark:text-neutral-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                        <polyline points="20 6 9 17 4 12" />
+                      </svg>
+                      <span className="text-[12px] text-neutral-600 dark:text-neutral-400">{perk}</span>
+                    </li>
+                  ))}
+                </ul>
+
+                <button
+                  type="button"
+                  onClick={handlePurchase}
+                  className={`w-full h-10 rounded-xl text-[13px] font-semibold transition-opacity hover:opacity-85 ${
+                    plan.best
+                      ? 'bg-neutral-900 dark:bg-white text-white dark:text-neutral-900'
+                      : 'bg-neutral-100 dark:bg-neutral-800 text-neutral-800 dark:text-neutral-200'
+                  }`}
+                >
+                  구매하기
+                </button>
+              </div>
+            ))}
+          </div>
+        )}
+
+        {/* 안내 */}
+        <div className="rounded-2xl bg-white dark:bg-[#1C1C1E] ring-1 ring-black/[0.06] dark:ring-white/[0.06] px-6 py-5">
+          <p className="text-[11px] font-semibold tracking-[0.08em] uppercase text-neutral-400 mb-3">유의사항</p>
+          <ul className="space-y-1.5 text-[12px] text-neutral-500 dark:text-neutral-400">
+            <li>• 횟수차감권은 구매 후 1년 이내 사용해야 합니다.</li>
+            <li>• 기간권은 구매 즉시 적용되며 기간 만료 후 자동 갱신되지 않습니다.</li>
+            <li>• 미사용 이용권은 환불되지 않습니다.</li>
+            <li>• 결제 오류 및 문의는 고객센터로 연락해주세요.</li>
+          </ul>
+        </div>
+
+      </div>
+    </div>
+  );
+}
