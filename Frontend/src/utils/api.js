@@ -20,6 +20,13 @@ export async function fetchRepositories(token) {
   return data.repositories;
 }
 
+export async function revokeToken(token) {
+  await fetch(`${BASE_URL}/auth/logout`, {
+    method: 'POST',
+    headers: authHeaders(token),
+  }).catch(() => {});
+}
+
 export async function analyzeRepository(token, { owner, repo, format, customFocus, companyTrait, targetDirection }) {
   const res = await fetch(`${BASE_URL}/analyze`, {
     method: 'POST',

@@ -257,9 +257,10 @@ export default function Analyze({ onAnalyzeComplete, onShowModal, githubToken, t
           )}
         </div>
 
-        <div className="grid grid-cols-1 lg:grid-cols-[1fr_280px] gap-5 items-start">
+        <div className="flex gap-5">
 
           {/* 좌측 — 레포지토리 선택 */}
+          <div style={{ flex: '1 1 0%', minWidth: 0 }}>
           <div className="rounded-2xl bg-white dark:bg-[#1C1C1E] ring-1 ring-black/[0.06] dark:ring-white/[0.06] overflow-hidden">
             <div className="px-6 py-4 flex items-center justify-between border-b border-black/[0.05] dark:border-white/[0.05]">
               <div className="flex items-center gap-3">
@@ -362,16 +363,13 @@ export default function Analyze({ onAnalyzeComplete, onShowModal, githubToken, t
               )}
             </div>
           </div>
+          </div>
 
           {/* 우측 — 정리 방식 + 버튼 (sticky) */}
+          <div style={{ flexShrink: 0, width: '280px' }}>
           <div
-            className="sticky top-[5rem] space-y-3 transition-all duration-300 max-h-[calc(100vh-6rem)] overflow-y-auto scroll-smooth no-scrollbar pr-0.5"
-            style={{
-              opacity: selectedRepoId ? 1 : 0,
-              transform: selectedRepoId ? 'translateY(0)' : 'translateY(10px)',
-              pointerEvents: selectedRepoId ? 'auto' : 'none',
-              scrollbarWidth: 'none',
-            }}
+            className="sticky top-[5rem] space-y-3 max-h-[calc(100vh-6rem)] overflow-y-auto scroll-smooth no-scrollbar pr-0.5"
+            style={{ width: '280px', scrollbarWidth: 'none' }}
           >
             <div className="rounded-2xl bg-white dark:bg-[#1C1C1E] ring-1 ring-black/[0.06] dark:ring-white/[0.06] overflow-hidden">
               <div className="px-5 py-4 flex items-center gap-3 border-b border-black/[0.05] dark:border-white/[0.05]">
@@ -524,6 +522,7 @@ export default function Analyze({ onAnalyzeComplete, onShowModal, githubToken, t
             >
               {isAnalyzing ? '분석 중…' : '내 레포지토리 분석하기'}
             </button>
+          </div>
           </div>
 
         </div>

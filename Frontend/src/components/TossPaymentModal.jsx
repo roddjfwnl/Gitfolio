@@ -37,6 +37,17 @@ function CardIcon({ active }) {
   );
 }
 
+function SavedCardIcon({ active }) {
+  const c = active ? '#0064FF' : '#B0B8C1';
+  return (
+    <svg width="22" height="22" viewBox="0 0 24 24" fill="none">
+      <rect x="2" y="5" width="20" height="14" rx="3" stroke={c} strokeWidth="1.7" />
+      <line x1="2" y1="10" x2="22" y2="10" stroke={c} strokeWidth="1.7" />
+      <circle cx="17" cy="15" r="2" fill={c} />
+    </svg>
+  );
+}
+
 function BankIcon({ active }) {
   const c = active ? '#0064FF' : '#B0B8C1';
   return (
@@ -218,6 +229,8 @@ export default function TossPaymentModal({ item, onClose, onSuccess }) {
   const [errors, setErrors] = useState({});
   const [txId, setTxId] = useState('');
 
+  const allMethods = METHODS;
+
   function setField(key, val) {
     setForm(p => ({ ...p, [key]: val }));
     setErrors(p => ({ ...p, [key]: undefined }));
@@ -263,26 +276,45 @@ export default function TossPaymentModal({ item, onClose, onSuccess }) {
 
   // ── Success ──
   if (step === 'success') {
-    const methodLabel = METHODS.find(m => m.id === method)?.label ?? method;
+    const methodLabel = allMethods.find(m => m.id === method)?.label ?? method;
     const now = new Date().toLocaleString('ko-KR', { dateStyle: 'short', timeStyle: 'short' });
+    const isTransfer = method === 'transfer';
     return (
       <Overlay>
         <Window className="py-10 px-7">
           <div className="flex flex-col items-center mb-6">
-            <div className="w-14 h-14 rounded-full bg-[#EEF4FF] flex items-center justify-center mb-4">
-              <svg width="26" height="26" viewBox="0 0 24 24" fill="none">
-                <polyline points="20 6 9 17 4 12" stroke="#0064FF" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />
-              </svg>
+            <div className={`w-14 h-14 rounded-full flex items-center justify-center mb-4 ${isTransfer ? 'bg-[#FFF8EE]' : 'bg-[#EEF4FF]'}`}>
+              {isTransfer ? (
+                <svg width="26" height="26" viewBox="0 0 24 24" fill="none">
+                  <circle cx="12" cy="12" r="9" stroke="#FF9500" strokeWidth="2" />
+                  <line x1="12" y1="8" x2="12" y2="13" stroke="#FF9500" strokeWidth="2.2" strokeLinecap="round" />
+                  <circle cx="12" cy="16" r="1.1" fill="#FF9500" />
+                </svg>
+              ) : (
+                <svg width="26" height="26" viewBox="0 0 24 24" fill="none">
+                  <polyline points="20 6 9 17 4 12" stroke="#0064FF" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />
+                </svg>
+              )}
             </div>
-            <p className="text-[20px] font-bold text-[#191919]">결제 완료</p>
+            <p className="text-[20px] font-bold text-[#191919]">{isTransfer ? '입금 대기 중' : '결제 완료'}</p>
             <p className="text-[13px] text-[#767676] mt-1">{item.name}</p>
           </div>
+
+          {isTransfer && (
+            <div className="flex items-start gap-2.5 bg-[#FFF8EE] rounded-xl px-4 py-3 mb-4">
+              <span className="text-[#FF9500] text-[13px] font-bold shrink-0 mt-0.5">!</span>
+              <p className="text-[12px] text-[#767676] leading-relaxed">
+                입금 확인 후 이용권이 자동으로 충전됩니다.<br />
+                미입금 시 주문이 자동 취소됩니다.
+              </p>
+            </div>
+          )}
 
           <div className="bg-[#F5F6F7] rounded-2xl p-4 space-y-2.5 mb-6">
             {[
               ['결제금액', `${item.price.toLocaleString()}원`],
               ['결제수단', methodLabel],
-              ['결제일시', now],
+              [isTransfer ? '주문일시' : '결제일시', now],
               ['주문번호', txId],
             ].map(([k, v]) => (
               <div key={k} className="flex justify-between items-center text-[12.5px]">
@@ -299,8 +331,12 @@ export default function TossPaymentModal({ item, onClose, onSuccess }) {
 
           <button
             type="button"
-            onClick={() => { onSuccess?.(); onClose(); }}
-            className="w-full h-12 rounded-xl bg-[#0064FF] text-white text-[14px] font-semibold hover:bg-[#0051D0] transition-colors"
+            onClick={() => { if (!isTransfer) onSuccess?.(); onClose(); }}
+            className={`w-full h-12 rounded-xl text-[14px] font-semibold transition-colors ${
+              isTransfer
+                ? 'bg-[#FF9500] text-white hover:bg-[#E08500]'
+                : 'bg-[#0064FF] text-white hover:bg-[#0051D0]'
+            }`}
           >
             확인
           </button>
@@ -350,7 +386,7 @@ export default function TossPaymentModal({ item, onClose, onSuccess }) {
         <div className="px-6 pt-5 pb-2">
           <p className="text-[11px] font-semibold text-[#767676] uppercase tracking-wider mb-3">결제수단</p>
           <div className="flex gap-2 overflow-x-auto pb-1 no-scrollbar" style={{ scrollbarWidth: 'none' }}>
-            {METHODS.map(({ id, label, Icon }) => (
+            {allMethods.map(({ id, label, Icon }) => (
               <button
                 key={id}
                 type="button"

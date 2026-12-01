@@ -46,11 +46,30 @@ router.get('/github', (req, res) => {
   const redirectUri = `${req.protocol}://${req.get('host')}/api/auth/github/callback`;
   const scope = 'repo,read:user,user:email';
 
-  const githubAuthUrl = `https://github.com/login/oauth/authorize?client_id=${clientId}&redirect_uri=${encodeURIComponent(
-    redirectUri
-  )}&scope=${encodeURIComponent(scope)}`;
+  const githubAuthUrl = `https://github.com/login/oauth/authorize?client_id=${clientId}&redirect_uri=${encodeURIComponent(redirectUri)}&scope=${encodeURIComponent(scope)}`;
 
   res.redirect(githubAuthUrl);
+});
+
+// 로그아웃 시 GitHub OAuth grant 폐기 (다음 로그인 시 GitHub 인가 화면 재표시)
+router.post('/logout', async (req, res) => {
+  const token = req.headers.authorization?.split(' ')[1];
+  if (!token) return res.json({ success: true });
+
+  const clientId = process.env.GITHUB_CLIENT_ID;
+  const clientSecret = process.env.GITHUB_CLIENT_SECRET;
+
+  try {
+    await axios.delete(`https://api.github.com/applications/${clientId}/grant`, {
+      auth: { username: clientId, password: clientSecret },
+      data: { access_token: token },
+      headers: { Accept: 'application/vnd.github+json' },
+    });
+  } catch {
+    // 이미 만료된 토큰이면 무시
+  }
+
+  res.json({ success: true });
 });
 
 // 2. GitHub 인가 완료 후 임시 code를 Access Token으로 교환

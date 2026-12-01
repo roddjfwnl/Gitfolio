@@ -26,18 +26,18 @@ export default function TopBar({
   const subActive = daysLeft > 0;
   return (
     <header className="sticky top-0 z-40 w-full bg-white/85 dark:bg-[#111111]/85 backdrop-blur-md border-b border-neutral-200/80 dark:border-neutral-800">
-      <div className="w-full px-6 sm:px-10 h-14 flex items-center justify-between">
+      <div className="relative w-full px-6 sm:px-10 h-14 flex items-center justify-between">
         {/* 좌측 끝 로고 */}
         <button
           type="button"
           onClick={() => onSelectTab('home')}
-          className="text-xl font-extrabold tracking-tight text-neutral-900 dark:text-white hover:opacity-80 transition-opacity"
+          className="text-xl font-extrabold tracking-tight text-neutral-900 dark:text-white hover:opacity-80 transition-opacity shrink-0"
         >
           Gitfolio
         </button>
 
-        {/* 중앙 고정 네비게이션 탭 */}
-        <nav className="flex items-center gap-6 sm:gap-10">
+        {/* 중앙 고정 네비게이션 탭 — absolute로 진짜 중앙 고정 */}
+        <nav className="absolute left-1/2 -translate-x-1/2 flex items-center gap-6 sm:gap-10">
           {NAV_ITEMS.map((item) => {
             const isActive = activeTab === item.id;
             return (
@@ -45,7 +45,7 @@ export default function TopBar({
                 key={item.id}
                 type="button"
                 onClick={() => onSelectTab(item.id)}
-                className={`text-sm transition-colors ${
+                className={`text-sm transition-colors whitespace-nowrap ${
                   isActive
                     ? 'font-bold text-neutral-900 dark:text-white'
                     : 'font-medium text-neutral-500 dark:text-neutral-400 hover:text-neutral-900 dark:hover:text-white'
@@ -58,7 +58,7 @@ export default function TopBar({
         </nav>
 
         {/* 우측 끝 마켓 + 다크모드 버튼 + 사용자 프로필 */}
-        <div className="flex items-center gap-3 sm:gap-4">
+        <div className="flex items-center gap-3 sm:gap-4 shrink-0">
           {/* 이용권 현황 */}
           {(subActive || tickets.pdf > 0 || tickets.ai > 0) && (
             <div className="flex items-center gap-1 text-[11px] font-semibold">

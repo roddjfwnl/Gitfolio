@@ -49,6 +49,28 @@ export default function Login({ darkMode, onToggleDarkMode }) {
             </svg>
             GitHub로 로그인
           </button>
+
+          <div className="mt-5 pt-5 border-t border-neutral-100 dark:border-neutral-800">
+            <p className="text-[11px] text-center text-neutral-400 dark:text-neutral-500 mb-2.5">
+              다른 GitHub 계정으로 로그인하시나요?
+            </p>
+            <a
+              href="https://github.com/logout"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="w-full flex items-center justify-center gap-1.5 rounded-xl border border-neutral-200 dark:border-neutral-700 py-2.5 text-[12px] font-medium text-neutral-500 dark:text-neutral-400 hover:border-neutral-400 dark:hover:border-neutral-500 hover:text-neutral-700 dark:hover:text-neutral-200 transition-colors"
+            >
+              <svg className="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
+                <polyline points="16 17 21 12 16 7" />
+                <line x1="21" y1="12" x2="9" y2="12" />
+              </svg>
+              GitHub에서 로그아웃
+            </a>
+            <p className="mt-2 text-[10px] text-center text-neutral-400 dark:text-neutral-500 leading-relaxed">
+              새 탭에서 GitHub 로그아웃 후 위 버튼으로 로그인하세요.
+            </p>
+          </div>
         </div>
       </div>
 

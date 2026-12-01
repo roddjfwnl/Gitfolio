@@ -9,7 +9,7 @@ import Result from './pages/Result.jsx';
 import History from './pages/History.jsx';
 import MyPage from './pages/MyPage.jsx';
 import Market from './pages/Market.jsx';
-import { fetchMe } from './utils/api.js';
+import { fetchMe, revokeToken } from './utils/api.js';
 
 export default function App() {
   const [darkMode, setDarkMode] = useState(false);
@@ -21,6 +21,7 @@ export default function App() {
   const [latestReport, setLatestReport] = useState(null);
   const [modal, setModal] = useState(null);
   const [tickets, setTickets] = useState({ pdf: 0, ai: 0, sub: null });
+  const [savedCards, setSavedCards] = useState([]);
 
   useEffect(() => {
     const root = document.documentElement;
@@ -51,6 +52,7 @@ export default function App() {
         const savedHistory = JSON.parse(localStorage.getItem(`gitfolio_history_${uid}`) || '[]');
         const profileOverrides = JSON.parse(localStorage.getItem(`gitfolio_profile_${uid}`) || '{}');
         const savedTickets = JSON.parse(localStorage.getItem(`gitfolio_tickets_${uid}`) || '{}');
+        const savedCardsData = JSON.parse(localStorage.getItem(`gitfolio_cards_${uid}`) || '[]');
 
         setGithubToken(tokenToUse);
         localStorage.setItem('github_token', tokenToUse);
@@ -58,6 +60,7 @@ export default function App() {
         setHistory(savedHistory);
         setLatestReport(savedHistory[0] || null);
         setTickets({ pdf: 0, ai: 0, sub: null, ...savedTickets });
+        setSavedCards(savedCardsData);
         setActiveTab('home');
       })
       .catch(() => {
@@ -78,6 +81,12 @@ export default function App() {
     localStorage.setItem(`gitfolio_tickets_${user.id}`, JSON.stringify(tickets));
   }, [tickets, user?.id]);
 
+  // 카드 변경 시 localStorage에 자동 저장
+  useEffect(() => {
+    if (!user) return;
+    localStorage.setItem(`gitfolio_cards_${user.id}`, JSON.stringify(savedCards));
+  }, [savedCards, user?.id]);
+
   const handleUpdateUser = (updatedUser) => {
     setUser(updatedUser);
     const overrides = { name: updatedUser.name, bio: updatedUser.bio };
@@ -89,6 +98,7 @@ export default function App() {
     setTickets((prev) => {
       if (grant.type === 'pdf') return { ...prev, pdf: prev.pdf + grant.count };
       if (grant.type === 'ai') return { ...prev, ai: prev.ai + grant.count };
+      if (grant.type === 'bundle') return { ...prev, pdf: prev.pdf + grant.pdf, ai: prev.ai + grant.ai };
       if (grant.type === 'sub') {
         const expiresAt = new Date(Date.now() + grant.days * 24 * 60 * 60 * 1000).toISOString();
         return { ...prev, sub: { label: grant.label, expiresAt } };
@@ -107,12 +117,18 @@ export default function App() {
     });
   };
 
+  const handleSaveCard = (card) => setSavedCards((prev) => [...prev, card]);
+  const handleDeleteCard = (id) => setSavedCards((prev) => prev.filter((c) => c.id !== id));
+
   const handleLogout = () => {
+    if (githubToken) revokeToken(githubToken);
+    if (user) localStorage.removeItem(`gitfolio_cards_${user.id}`);
     setUser(null);
     setGithubToken(null);
     setHistory([]);
     setLatestReport(null);
     setTickets({ pdf: 0, ai: 0, sub: null });
+    setSavedCards([]);
     localStorage.removeItem('github_token');
     setActiveTab('home');
   };
@@ -139,16 +155,19 @@ export default function App() {
   };
 
   const handleWithdrawComplete = () => {
+    if (githubToken) revokeToken(githubToken);
     if (user) {
       localStorage.removeItem(`gitfolio_history_${user.id}`);
       localStorage.removeItem(`gitfolio_profile_${user.id}`);
       localStorage.removeItem(`gitfolio_tickets_${user.id}`);
+      localStorage.removeItem(`gitfolio_cards_${user.id}`);
     }
     setUser(null);
     setGithubToken(null);
     setHistory([]);
     setLatestReport(null);
     setTickets({ pdf: 0, ai: 0, sub: null });
+    setSavedCards([]);
     localStorage.removeItem('github_token');
     setActiveTab('home');
     setTimeout(() => {
@@ -230,11 +249,18 @@ export default function App() {
             onUpdateUser={handleUpdateUser}
             onWithdrawComplete={handleWithdrawComplete}
             onShowModal={setModal}
+            savedCards={savedCards}
+            onSaveCard={handleSaveCard}
+            onDeleteCard={handleDeleteCard}
           />
         )}
 
         {activeTab === 'market' && (
-          <Market onShowModal={setModal} onGrantTicket={handleGrantTicket} />
+          <Market
+            onShowModal={setModal}
+            onGrantTicket={handleGrantTicket}
+            savedCards={savedCards}
+          />
         )}
       </main>
 
