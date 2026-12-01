@@ -33,6 +33,19 @@ export async function generatePortfolioReport(repoDetails, format = '표', custo
     .map((c, i) => `${i + 1}. [${c.sha}] ${sanitizeSensitiveText(c.message.split('\n')[0])} — ${c.author} (${c.date.slice(0, 10)})`)
     .join('\n');
 
+  const { totalCommitCount = repoDetails.commitCount, myCommitCount = 0, onlyMine = false, truncated = false } = repoDetails;
+  const myShare = totalCommitCount > 0 ? Math.round((myCommitCount / totalCommitCount) * 100) : 0;
+  const scopeNote = truncated ? ` (최근 ${totalCommitCount}개 기준)` : '';
+  const commitStatsLines = onlyMine
+    ? `- 전체 커밋 수: ${totalCommitCount}개${scopeNote}
+- 사용자 본인 커밋 수: ${myCommitCount}개 (커밋 수 기준 비중 ${myShare}%)
+- 아래 커밋 이력은 모두 사용자 본인이 작성한 커밋입니다.`
+    : `- 전체 커밋 수: ${totalCommitCount}개${scopeNote}
+- 사용자 본인 커밋을 식별하지 못해 전체 커밋을 분석합니다.`;
+  const contributionGuide = onlyMine
+    ? `\ncontributionRate는 커밋 수 기준 비중(${myShare}%)을 바탕으로, 커밋 내용의 중요도를 고려해 정하세요. 커밋 이력에 없는 작업은 추측해서 쓰지 마세요.`
+    : '\n커밋 이력에 없는 작업은 추측해서 쓰지 마세요.';
+
   const focusLine = customFocus ? `\n특히 "${customFocus}" 파트 위주로 분석해주세요.` : '';
   const companyLine = companyTrait ? `\n지원 기업 특성: ${companyTrait}` : '';
   const directionLine = targetDirection ? `\n보고서 작성 방향: ${targetDirection}` : '';
@@ -78,13 +91,13 @@ export async function generatePortfolioReport(repoDetails, format = '표', custo
 - 이름: ${repoDetails.name}
 - 설명: ${repoDetails.description || '없음'}
 - 언어 비중: ${languageBreakdown}
-- 분석된 커밋 수: ${repoDetails.commitCount}개${focusLine}${companyLine}${directionLine}
+${commitStatsLines}${focusLine}${companyLine}${directionLine}
 
 ## 커밋 이력
 ${commitList}
 
 ## 작업 지시
-${instruction}
+${instruction}${contributionGuide}
 
 JSON만 반환하세요. 마크다운 코드블록 없이 순수 JSON만 출력하세요:
 ${schema}`;
