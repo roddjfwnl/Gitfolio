@@ -1,4 +1,5 @@
 import React, { useMemo, useState } from 'react';
+import { DemoCardWarning } from '../components/DemoNotice.jsx';
 
 const CARD_COMPANIES = ['신한', '삼성', 'KB국민', '현대', '롯데', '하나', '우리', 'NH농협', 'IBK기업', 'BC'];
 
@@ -489,6 +490,7 @@ export default function MyPage({
           {/* 카드 등록 폼 */}
           {cardStep === 'form' && (
             <div className="px-6 py-5 space-y-4">
+              <DemoCardWarning />
               <div>
                 <label className="block text-[11px] font-semibold tracking-[0.06em] uppercase text-neutral-400 mb-2">카드사</label>
                 <div className="flex flex-wrap gap-1.5">

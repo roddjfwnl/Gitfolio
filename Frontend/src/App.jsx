@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import TopBar from './components/TopBar.jsx';
 import Modal from './components/Modal.jsx';
 import Footer from './components/Footer.jsx';
+import { DemoBanner } from './components/DemoNotice.jsx';
 import Home from './pages/Home.jsx';
 import Analyze from './pages/Analyze.jsx';
 import Result from './pages/Result.jsx';
@@ -193,6 +194,7 @@ export default function App() {
   if (!user) {
     return (
       <div className="min-h-screen flex flex-col w-full bg-[#F5F5F7] dark:bg-[#0D0D0F] text-neutral-900 dark:text-white">
+        <DemoBanner />
         <TopBar
           activeTab={activeTab}
           onSelectTab={setActiveTab}
@@ -243,6 +245,7 @@ export default function App() {
 
   return (
     <div className="min-h-screen flex flex-col w-full bg-[#F5F5F7] dark:bg-[#0D0D0F] text-neutral-900 dark:text-white">
+      <DemoBanner />
       <TopBar
         activeTab={activeTab}
         onSelectTab={setActiveTab}

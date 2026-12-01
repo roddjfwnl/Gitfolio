@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { DemoCardWarning } from './DemoNotice.jsx';
 
 // ── Helpers ────────────────────────────────────────────────────────────────
 
@@ -358,6 +359,7 @@ export default function TossPaymentModal({ item, onClose, onSuccess }) {
             </div>
             <span className="text-[13.5px] font-bold text-[#191919]">토스페이먼츠</span>
             <span className="text-[10px] text-[#B0B8C1] ml-0.5 font-medium">Checkout</span>
+            <span className="text-[10px] font-bold text-white bg-[#FF3B30] rounded px-1.5 py-0.5 ml-1">데모</span>
           </div>
           <button
             type="button"
@@ -368,6 +370,10 @@ export default function TossPaymentModal({ item, onClose, onSuccess }) {
               <line x1="18" y1="6" x2="6" y2="18" /><line x1="6" y1="6" x2="18" y2="18" />
             </svg>
           </button>
+        </div>
+
+        <div className="px-6 pt-5">
+          <DemoCardWarning />
         </div>
 
         {/* Order summary */}
@@ -442,7 +448,7 @@ export default function TossPaymentModal({ item, onClose, onSuccess }) {
           </button>
 
           <p className="text-[10.5px] text-[#B0B8C1] text-center mt-3">
-            결제 정보는 암호화되어 안전하게 전송됩니다
+            데모 결제창입니다 · 실제 결제 및 정보 전송이 이루어지지 않습니다
           </p>
         </div>
 
