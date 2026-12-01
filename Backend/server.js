@@ -8,12 +8,15 @@ import analyzeRoutes from './routes/analyzeRoutes.js';
 dotenv.config();
 
 const app = express();
+// Render 등 프록시 뒤에서 req.protocol이 https로 잡히도록 설정 (OAuth 콜백 주소 일치)
+app.set('trust proxy', 1);
 const PORT = process.env.PORT || 4000;
 
 app.use(
   cors({
     origin: (origin, callback) => {
-      if (!origin || /^http:\/\/localhost(:\d+)?$/.test(origin)) {
+      const frontendUrl = process.env.FRONTEND_URL || 'http://localhost:5173';
+      if (!origin || origin === frontendUrl || /^http:\/\/localhost(:\d+)?$/.test(origin)) {
         callback(null, true);
       } else {
         callback(new Error('Not allowed by CORS'));
